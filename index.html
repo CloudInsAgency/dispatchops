@@ -98,6 +98,70 @@
     }
     </script>
 
+    <!-- Heading font for the landing page. display=swap: text shows at once in
+         the fallback font, so it never delays the first paint. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800&display=swap" />
+
+    <!-- FAQ structured data. Same questions as FAQS in LandingPage.jsx. -->
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Do my technicians need to download an app?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. There is nothing to install from an app store. Technicians sign in from the browser on their phone at clouddispatchops.com/tech. When you add a technician, they get an email to set their own password."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What happens when the 14-day free trial ends?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "You choose a plan to keep dispatching. No credit card is needed to start the trial, so nothing is charged unless you subscribe."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I cancel anytime?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Cancel from the Billing page whenever you like. Cancellation takes effect at the end of the month you have already paid for, and there are no cancellation fees."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does it track my technicians all day?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. A location is recorded only at the moment a technician marks a job en route, arrived or complete. Nothing is recorded between jobs, and each technician opts in."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How is pricing worked out?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "By the number of technicians, not the number of jobs. Every plan includes unlimited jobs. Starter covers 1-5 technicians, Growth 6-10 and Professional 11-40."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Which businesses is it built for?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "HVAC, plumbing and electrical companies, and other field service teams with 1 to 40 technicians who are dispatching from spreadsheets, whiteboards or phone calls today."
+      }
+    }
+  ]
+}
+    </script>
+
     <!-- Styles are compiled at build time: tailwind.config.js + src/index.css. -->
   </head>
   <body>
@@ -132,6 +196,19 @@
         <li>Professional — $225/month, 11-40 technicians, unlimited jobs</li>
       </ul>
       <p>14-day free trial. No credit card required. Cancel anytime.</p>
+      <h2>Frequently asked questions</h2>
+      <h3>Do my technicians need to download an app?</h3>
+      <p>No. There is nothing to install from an app store. Technicians sign in from the browser on their phone at clouddispatchops.com/tech. When you add a technician, they get an email to set their own password.</p>
+      <h3>What happens when the 14-day free trial ends?</h3>
+      <p>You choose a plan to keep dispatching. No credit card is needed to start the trial, so nothing is charged unless you subscribe.</p>
+      <h3>Can I cancel anytime?</h3>
+      <p>Yes. Cancel from the Billing page whenever you like. Cancellation takes effect at the end of the month you have already paid for, and there are no cancellation fees.</p>
+      <h3>Does it track my technicians all day?</h3>
+      <p>No. A location is recorded only at the moment a technician marks a job en route, arrived or complete. Nothing is recorded between jobs, and each technician opts in.</p>
+      <h3>How is pricing worked out?</h3>
+      <p>By the number of technicians, not the number of jobs. Every plan includes unlimited jobs. Starter covers 1-5 technicians, Growth 6-10 and Professional 11-40.</p>
+      <h3>Which businesses is it built for?</h3>
+      <p>HVAC, plumbing and electrical companies, and other field service teams with 1 to 40 technicians who are dispatching from spreadsheets, whiteboards or phone calls today.</p>
       <p>
         <a href="https://www.clouddispatchops.com/signup">Start a free trial</a> ·
         <a href="https://www.clouddispatchops.com/about">About</a> ·

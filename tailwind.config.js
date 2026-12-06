@@ -6,6 +6,9 @@ export default {
       /* Small phones. The hero headline needs one step below Tailwind's
          default `sm` (640px) or it overflows a 390px viewport. */
       screens: { xs: '420px' },
+      fontFamily: {
+        display: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+      },
       colors: {
         primary: {
           50: '#eff6ff', 100: '#dbeafe', 200: '#bfdbfe', 300: '#93c5fd', 400: '#60a5fa',
