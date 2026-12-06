@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { IphoneShareStep, IphoneAddStep, AndroidMenuStep, AndroidAddStep } from './PhoneGuides';
 import { FiMail, FiSmartphone, FiLogIn, FiShare, FiMoreVertical, FiPlusSquare, FiCheckCircle } from 'react-icons/fi';
 
 /* Where an invited technician lands, from the owner's text message or from the
@@ -97,11 +98,17 @@ const TechWelcome = () => {
           </div>
 
           {platform === 'iphone' ? (
+            <>
             <ol className="mt-4 space-y-3">
               <li className="flex gap-3"><span className="font-bold text-brand-navy">a.</span><span>Open this page in <strong>Safari</strong> (the blue compass app).</span></li>
               <li className="flex gap-3"><span className="font-bold text-brand-navy">b.</span><span>Tap the <strong>Share</strong> button <FiShare className="inline h-4 w-4 -mt-1" /> at the bottom of the screen.</span></li>
               <li className="flex gap-3"><span className="font-bold text-brand-navy">c.</span><span>Scroll down and tap <strong>Add to Home Screen</strong> <FiPlusSquare className="inline h-4 w-4 -mt-1" />, then <strong>Add</strong>.</span></li>
             </ol>
+            <div className="mt-5 flex justify-center gap-4 sm:gap-6">
+              <IphoneShareStep />
+              <IphoneAddStep />
+            </div>
+            </>
           ) : (
             <div className="mt-4">
               {installed ? (
@@ -116,6 +123,12 @@ const TechWelcome = () => {
                   <li className="flex gap-3"><span className="font-bold text-brand-navy">b.</span><span>Tap the menu <FiMoreVertical className="inline h-4 w-4 -mt-1" /> in the top corner.</span></li>
                   <li className="flex gap-3"><span className="font-bold text-brand-navy">c.</span><span>Tap <strong>Add to Home screen</strong> or <strong>Install app</strong>.</span></li>
                 </ol>
+              )}
+              {!installed && !installEvent && (
+                <div className="mt-5 flex justify-center gap-4 sm:gap-6">
+                  <AndroidMenuStep />
+                  <AndroidAddStep />
+                </div>
               )}
             </div>
           )}
