@@ -1,3 +1,11 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Leaflet gives its panes and controls z-indexes of 400-1000, which put the map
+   above modals (z-50). Making each map its own stacking context at z-index 0
+   keeps all of that inside the map, so dialogs and menus always cover it. */
+.leaflet-container {
+  isolation: isolate;
+  z-index: 0;
+}
