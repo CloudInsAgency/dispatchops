@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { FiArrowLeft, FiTruck } from 'react-icons/fi';
 import { PRICING_TIERS } from '../../config/config';
 import { useAuth } from '../../contexts/AuthContext';
@@ -7,6 +7,12 @@ import { useAuth } from '../../contexts/AuthContext';
 const SignupPage = () => {
   const navigate = useNavigate();
   const { signup } = useAuth();
+  const [searchParams] = useSearchParams();
+  // Promo codes lengthen the free trial (see api/promo.js). A link such as
+  // /signup?promo=LOCAL30 fills the code in, so it can go on a flyer or QR code.
+  const [promoCode, setPromoCode] = useState((searchParams.get('promo') || '').toUpperCase());
+  const [promoDays, setPromoDays] = useState(null);
+  const trialDays = promoDays || 14;
   const [step, setStep] = useState(1);
   const [formData, setFormData] = useState({
     companyName: '',
@@ -33,7 +39,17 @@ const SignupPage = () => {
     });
   };
 
-  const handleNextStep = (e) => {
+  const checkPromo = async (code) => {
+    const res = await fetch('/api/promo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code }),
+    });
+    const data = await res.json();
+    return data.valid ? data.days : null;
+  };
+
+  const handleNextStep = async (e) => {
     e.preventDefault();
     setError('');
     
@@ -46,6 +62,22 @@ const SignupPage = () => {
       if (formData.password.length < 6) {
         setError('Password must be at least 6 characters');
         return;
+      }
+      if (promoCode.trim()) {
+        try {
+          const days = await checkPromo(promoCode.trim());
+          if (!days) {
+            setPromoDays(null);
+            setError("That promo code isn't valid. Check the spelling, or clear the box to continue with the standard 14-day trial.");
+            return;
+          }
+          setPromoDays(days);
+        } catch {
+          setError('Could not check the promo code. Please try again.');
+          return;
+        }
+      } else {
+        setPromoDays(null);
       }
     }
     
@@ -73,7 +105,24 @@ const SignupPage = () => {
       };
       
       // Create user with Firebase Auth and Firestore
-      await signup(formData.email, formData.password, formData.fullName, formData.companyName, formData.phone);
+      const cred = await signup(formData.email, formData.password, formData.fullName, formData.companyName, formData.phone);
+
+      // Apply the promo after the account exists. If it fails, the account
+      // still works on the standard trial; say so rather than block signup.
+      if (promoDays) {
+        try {
+          const idToken = await cred.user.getIdToken();
+          const res = await fetch('/api/promo', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code: promoCode.trim(), idToken }),
+          });
+          if (!res.ok) throw new Error((await res.json()).error || 'Promo not applied');
+        } catch (promoErr) {
+          console.error('Promo apply failed:', promoErr);
+          alert('Your account is ready, but the promo code could not be applied. Contact us and we will add it for you.');
+        }
+      }
       
       // After successful signup, redirect to onboarding
       navigate('/onboarding');
@@ -144,7 +193,7 @@ const SignupPage = () => {
             <div className="flex justify-between mt-2 px-4">
               <span className="text-sm text-gray-600">Your Info</span>
               <span className="text-sm text-gray-600">Choose Plan</span>
-              <span className="text-sm text-gray-600">Payment</span>
+              <span className="text-sm text-gray-600">Confirm</span>
             </div>
           </div>
 
@@ -160,7 +209,7 @@ const SignupPage = () => {
             {step === 1 && (
               <div>
                 <h2 className="text-3xl font-bold text-gray-900 mb-2">Create Your Account</h2>
-                <p className="text-gray-600 mb-8">Start your 14-day free trial. No credit card required.</p>
+                <p className="text-gray-600 mb-8">Start your {trialDays}-day free trial. No credit card required.</p>
                 
                 <form onSubmit={handleNextStep} className="space-y-6">
                   <div>
@@ -230,6 +279,22 @@ const SignupPage = () => {
                       onChange={handleInputChange}
                       className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-600 focus:border-transparent"
                       placeholder="(555) 123-4567"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Promo Code (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      name="promoCode"
+                      value={promoCode}
+                      onChange={(e) => { setPromoCode(e.target.value.toUpperCase()); setPromoDays(null); }}
+                      autoCapitalize="characters"
+                      autoComplete="off"
+                      className="w-full px-4 py-3 border border-gray-300 rounded-lg uppercase tracking-wide focus:ring-2 focus:ring-primary-600 focus:border-transparent"
+                      placeholder="Have a code? Enter it here"
                     />
                   </div>
 
@@ -323,10 +388,16 @@ const SignupPage = () => {
             {/* Step 3: Payment Information */}
             {step === 3 && (
               <div>
-                <h2 className="text-3xl font-bold text-gray-900 mb-2">Payment Information</h2>
+                <h2 className="text-3xl font-bold text-gray-900 mb-2">Start Your Free Trial</h2>
                 <p className="text-gray-600 mb-8">
-                  Your 14-day free trial starts today. You won't be charged until {new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toLocaleDateString()}.
+                  Your {trialDays}-day free trial starts today and runs until {new Date(Date.now() + trialDays * 24 * 60 * 60 * 1000).toLocaleDateString()}. No credit card is needed now.
                 </p>
+
+                {promoDays && (
+                  <div className="mb-6 bg-green-50 border border-green-200 text-green-800 px-4 py-3 rounded-lg text-sm font-medium">
+                    🎉 Promo code {promoCode.trim()} applied: {promoDays} days free.
+                  </div>
+                )}
 
                 {/* Order Summary */}
                 <div className="bg-gray-50 rounded-lg p-6 mb-8">
@@ -338,27 +409,18 @@ const SignupPage = () => {
                     </div>
                     <div className="flex justify-between">
                       <span className="text-gray-600">Free Trial</span>
-                      <span className="font-semibold text-green-600">14 days</span>
+                      <span className="font-semibold text-green-600">{trialDays} days</span>
                     </div>
                     <div className="border-t border-gray-200 pt-3 flex justify-between">
                       <span className="font-semibold text-gray-900">Due Today</span>
                       <span className="font-bold text-gray-900">$0.00</span>
                     </div>
                     <div className="text-sm text-gray-600">
-                      Billed ${selectedTierInfo?.price} monthly after trial ends
+                      If you choose to subscribe after the trial, the plan is ${selectedTierInfo?.price}/month
                     </div>
                   </div>
                 </div>
 
-                {/* Stripe Elements would go here */}
-                <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center mb-6">
-                  <p className="text-gray-600">
-                    Stripe payment form will be integrated here
-                  </p>
-                  <p className="text-sm text-gray-500 mt-2">
-                    (Secure payment processing via Stripe)
-                  </p>
-                </div>
 
                 <form onSubmit={handleSignup}>
                   <div className="mb-6">
@@ -392,16 +454,13 @@ const SignupPage = () => {
                   </div>
                 </form>
 
-                <p className="mt-6 text-center text-sm text-gray-500">
-                  🔒 Secure checkout powered by Stripe
-                </p>
               </div>
             )}
           </div>
 
           {/* Trust Indicators */}
           <div className="mt-8 text-center text-sm text-gray-600">
-            <p>✓ 14-day free trial • ✓ No credit card required • ✓ Cancel anytime</p>
+            <p>✓ {trialDays}-day free trial • ✓ No credit card required • ✓ Cancel anytime</p>
           </div>
         </div>
       </div>

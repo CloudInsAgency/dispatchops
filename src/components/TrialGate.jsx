@@ -72,7 +72,7 @@ const TrialGate = ({ children }) => {
               </div>
               <h1 className="text-2xl font-bold text-gray-900 mb-3">Your Free Trial Has Ended</h1>
               <p className="text-gray-600 mb-2">
-                Your 14-day free trial expired on {trialEndsAt.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}.
+                Your free trial expired on {trialEndsAt.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}.
               </p>
               <p className="text-gray-600 mb-8">
                 Subscribe to a plan to continue using Cloud Dispatch Ops and keep managing your team.
