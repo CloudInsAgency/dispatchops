@@ -54,7 +54,7 @@ function SignIn() {
     } catch (err) {
       const code = err?.code || '';
       setMsg(
-        code.includes('email-already-in-use') ? 'That email already has a login. Use "Sign in" instead.'
+        code.includes('email-already-in-use') ? 'That email already has a login. Use "Sign in" instead, or "Forgot password?" if you don\'t know the password.'
           : code.includes('weak-password') ? 'Use a password of at least 8 characters.'
             : code.includes('invalid-credential') || code.includes('wrong-password') || code.includes('user-not-found') ? 'Email or password is incorrect.'
               : 'Something went wrong. Please try again.',
@@ -64,7 +64,7 @@ function SignIn() {
 
   const reset = async () => {
     if (!email) { setMsg('Enter your email first.'); return; }
-    try { await sendPasswordResetEmail(auth, email); setMsg('Password reset email sent.'); } catch { setMsg('Could not send the reset email.'); }
+    try { await sendPasswordResetEmail(auth, email); setMsg('Password reset email sent. Check your inbox (and spam), set a new password, then sign in here.'); } catch { setMsg('Could not send the reset email.'); }
   };
 
   return (
@@ -79,7 +79,7 @@ function SignIn() {
         <label className="block mt-4 text-sm font-medium text-gray-700">Password</label>
         <input type="password" required minLength={mode === 'create' ? 8 : undefined} value={password} onChange={(e) => setPassword(e.target.value)}
           autoComplete={mode === 'create' ? 'new-password' : 'current-password'} className="mt-1 w-full px-3 py-2.5 border border-gray-300 rounded-lg" />
-        {msg && <p className="mt-3 text-sm text-red-600">{msg}</p>}
+        {msg && <p className={`mt-3 text-sm ${msg.startsWith('Password reset email sent') ? 'text-green-700' : 'text-red-600'}`}>{msg}</p>}
         <button disabled={busy} className="mt-5 w-full bg-brand-navy text-white py-2.5 rounded-lg font-bold hover:bg-brand-navyDark disabled:opacity-50">
           {busy ? 'Please wait…' : mode === 'create' ? 'Create login' : 'Sign in'}
         </button>
