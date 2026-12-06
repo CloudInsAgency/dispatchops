@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import RevenueReport from './RevenueReport';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCompanyId } from '../../hooks/useCompanyId';
 import { collection, query, onSnapshot, orderBy } from 'firebase/firestore';
 import { db } from '../../config/firebase';
-import { FiBarChart2, FiTrendingUp, FiClock, FiCheckCircle, FiUsers, FiCalendar, FiDownload, FiAlertTriangle } from 'react-icons/fi';
+import { FiDollarSign, FiBarChart2, FiTrendingUp, FiClock, FiCheckCircle, FiUsers, FiCalendar, FiDownload, FiAlertTriangle } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 
 const ReportsPage = () => {
@@ -121,7 +122,7 @@ const ReportsPage = () => {
   }, [filteredJobs]);
 
   const exportCSV = () => {
-    const headers = ['Job ID', 'Customer', 'Address', 'Type', 'Priority', 'Status', 'Technician', 'Created', 'Scheduled'];
+    const headers = ['Job ID', 'Customer', 'Address', 'Type', 'Priority', 'Status', 'Technician', 'Created', 'Scheduled', 'Estimate', 'Final amount', 'Payment', 'Paid by'];
     const rows = filteredJobs.map(j => [
       j.id,
       j.customerName || '',
@@ -131,7 +132,11 @@ const ReportsPage = () => {
       j.status || '',
       j.assignedToName || 'Unassigned',
       j.createdAt?.toDate ? j.createdAt.toDate().toLocaleDateString() : '',
-      j.scheduledDateTime ? new Date(j.scheduledDateTime).toLocaleDateString() : ''
+      j.scheduledDateTime ? new Date(j.scheduledDateTime).toLocaleDateString() : '',
+      j.estimatePrice ?? '',
+      j.finalPrice ?? '',
+      j.paymentStatus || '',
+      j.paymentMethod || ''
     ]);
     const csv = [headers, ...rows].map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv' });
@@ -145,6 +150,7 @@ const ReportsPage = () => {
     { id: 'overview', label: 'Overview', icon: FiBarChart2 },
     { id: 'technicians', label: 'Tech Performance', icon: FiUsers },
     { id: 'jobs', label: 'Job Breakdown', icon: FiCheckCircle },
+    { id: 'revenue', label: 'Revenue', icon: FiDollarSign },
   ];
 
   const StatCard = ({ icon: Icon, label, value, sub, color = 'text-primary-600', bgColor = 'bg-primary-50' }) => (
@@ -292,6 +298,8 @@ const ReportsPage = () => {
           </div>
         </>
       )}
+
+      {activeTab === 'revenue' && <RevenueReport jobs={jobs} dateRange={dateRange} />}
 
       {activeTab === 'technicians' && (
         <div className="bg-white rounded-lg shadow overflow-hidden">

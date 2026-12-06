@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { parseMoney } from '../../utils/money';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCompanyId } from '../../hooks/useCompanyId';
 import { collection, addDoc, serverTimestamp, getDocs } from 'firebase/firestore';
@@ -31,6 +32,7 @@ const CreateJobModal = ({ isOpen, onClose }) => {
     scheduledDate: '',
     scheduledTime: '',
     notes: '',
+    estimatePrice: '',
     status: 'unassigned'
   });
 
@@ -118,6 +120,7 @@ const CreateJobModal = ({ isOpen, onClose }) => {
         assignedToName: formData.assignedToName,
         scheduledDateTime: scheduledDateTime,
         notes: formData.notes,
+        estimatePrice: parseMoney(formData.estimatePrice),
         status: formData.status,
         createdAt: serverTimestamp(),
         createdBy: userProfile?.uid || currentUser?.uid || null,
@@ -144,6 +147,7 @@ const CreateJobModal = ({ isOpen, onClose }) => {
         scheduledDate: '',
         scheduledTime: '',
         notes: '',
+        estimatePrice: '',
         status: 'unassigned'
       });
 
@@ -421,6 +425,24 @@ const CreateJobModal = ({ isOpen, onClose }) => {
                   <p className="text-sm text-gray-500 mt-2">No technicians available. Add technicians in settings.</p>
                 )}
               </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Estimate quoted to customer (Optional)</label>
+              <div className="relative max-w-xs">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  name="estimatePrice"
+                  value={formData.estimatePrice}
+                  onChange={handleInputChange}
+                  disabled={!canAddJob}
+                  placeholder="0.00"
+                  className="w-full pl-7 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-600 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
+                />
+              </div>
+              <p className="text-xs text-gray-500 mt-1">The technician enters the final amount when they complete the job.</p>
             </div>
 
             <div>

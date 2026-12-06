@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { parseMoney, fmtMoney, techsSeePrices, PAYMENT_METHODS } from '../../utils/money';
 import { useAuth } from '../../contexts/AuthContext';
 import LocationConsent from './LocationConsent';
 import { capturePosition, CONSENT_FIELD, STATUS_LABEL } from '../../utils/geo';
@@ -44,6 +45,9 @@ const TechDashboard = () => {
   const scrollContainerRef = useRef(null);
   const PULL_THRESHOLD = 80;
   const [activeTimers, setActiveTimers] = useState({});
+  // Close-out step: the final amount is asked for when a job is marked complete.
+  const [closeOut, setCloseOut] = useState(null);
+  const showPrices = techsSeePrices(userProfile?.company);
 
   useEffect(() => {
     try {
@@ -311,12 +315,17 @@ const TechDashboard = () => {
     } catch (error) { console.error('Error saving notes:', error); toast.error('Failed to save notes'); }
   };
 
-  const updateJobStatus = async (jobId, newStatus) => {
+  const updateJobStatus = async (jobId, newStatus, price = null) => {
     if (!userProfile?.companyId) return;
     if (newStatus === 'completed') {
       if (photos.length === 0) { toast.error('Please upload at least one photo before completing'); return; }
       if (!signature) { toast.error('Please capture customer signature before completing'); return; }
       if (!techNotes.trim()) { toast.error('Please add technician notes before completing'); return; }
+      if (showPrices && !price) {
+        const job = jobs.find(j => j.id === jobId);
+        setCloseOut({ jobId, amount: job?.estimatePrice != null ? String(job.estimatePrice) : '', paid: 'paid', method: 'card', estimate: job?.estimatePrice ?? null });
+        return;
+      }
     }
     const loadingToast = toast.loading('Updating status...');
     try {
@@ -360,6 +369,12 @@ const TechDashboard = () => {
       else if (newStatus === 'in_progress') { updateData.startedAt = new Date(); startTimer(jobId); }
       else if (newStatus === 'completed') {
         updateData.completedAt = new Date();
+        if (price) {
+          updateData.finalPrice = price.amount;
+          updateData.paymentStatus = price.paid;
+          updateData.paymentMethod = price.paid === 'paid' ? price.method : null;
+          updateData.pricedBy = userProfile.fullName || 'Technician';
+        }
         if (activeTimers[jobId]) updateData.jobDuration = activeTimers[jobId].elapsed;
         pauseTimer(jobId);
       }
@@ -591,6 +606,12 @@ const TechDashboard = () => {
                   <p className="text-sm font-medium text-gray-500 mb-1">Job Type</p>
                   <p className="text-gray-900 capitalize">{selectedJob.jobType}</p>
                 </div>
+                {showPrices && (selectedJob.estimatePrice != null || selectedJob.finalPrice != null) && (
+                  <div>
+                    <p className="text-sm font-medium text-gray-500 mb-1">{selectedJob.finalPrice != null ? 'Final amount' : 'Estimate quoted to customer'}</p>
+                    <p className="text-gray-900 font-semibold text-lg">{fmtMoney(selectedJob.finalPrice ?? selectedJob.estimatePrice, { cents: true })}</p>
+                  </div>
+                )}
                 {selectedJob.notes && (
                   <div>
                     <p className="text-sm font-medium text-gray-500 mb-1">Job Notes</p>
@@ -686,6 +707,49 @@ const TechDashboard = () => {
                   )}
                 </div>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {closeOut && (
+        <div className="fixed inset-0 z-[60] bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl p-6">
+            <h2 className="text-xl font-bold text-gray-900">Finish job</h2>
+            <p className="text-sm text-gray-600 mt-1">What did the job come to?{closeOut.estimate != null && ` The estimate was ${fmtMoney(closeOut.estimate, { cents: true })}.`}</p>
+            <label className="block mt-5 text-sm font-medium text-gray-700">Final amount</label>
+            <div className="relative mt-1">
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 text-lg">$</span>
+              <input type="text" inputMode="decimal" autoFocus value={closeOut.amount}
+                onChange={(e) => setCloseOut({ ...closeOut, amount: e.target.value })}
+                placeholder="0.00" className="w-full pl-9 pr-4 py-3 text-lg border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary-600" />
+            </div>
+            <p className="mt-5 text-sm font-medium text-gray-700">Payment</p>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {[['paid', 'Paid now'], ['unpaid', 'Not paid yet']].map(([k, l]) => (
+                <button key={k} type="button" onClick={() => setCloseOut({ ...closeOut, paid: k })}
+                  className={`py-3 rounded-xl font-semibold border ${closeOut.paid === k ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-gray-700 border-gray-300'}`}>{l}</button>
+              ))}
+            </div>
+            {closeOut.paid === 'paid' && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {PAYMENT_METHODS.map(([k, l]) => (
+                  <button key={k} type="button" onClick={() => setCloseOut({ ...closeOut, method: k })}
+                    className={`px-3 py-2 rounded-full text-sm font-medium border ${closeOut.method === k ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-700 border-gray-300'}`}>{l}</button>
+                ))}
+              </div>
+            )}
+            <div className="mt-6 grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setCloseOut(null)} className="py-3 rounded-xl font-semibold bg-gray-100 text-gray-700">Back</button>
+              <button type="button"
+                onClick={() => {
+                  const amount = parseMoney(closeOut.amount);
+                  if (amount === null) { toast.error('Enter the final amount (0 if no charge)'); return; }
+                  const { jobId, paid, method } = closeOut;
+                  setCloseOut(null);
+                  updateJobStatus(jobId, 'completed', { amount, paid, method });
+                }}
+                className="py-3 rounded-xl font-semibold bg-green-600 text-white">Complete job</button>
             </div>
           </div>
         </div>

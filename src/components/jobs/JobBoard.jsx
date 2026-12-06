@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { fmtMoney, asDate } from '../../utils/money';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCompanyId } from '../../hooks/useCompanyId';
 import { collection, query, onSnapshot, orderBy, doc, updateDoc } from 'firebase/firestore';
@@ -144,7 +145,14 @@ const JobBoard = ({ onCreateJob, selectedTechnicianId }) => {
     scheduled: filteredJobs.filter(job => job.status === 'scheduled'),
     en_route: filteredJobs.filter(job => job.status === 'en_route'),
     in_progress: filteredJobs.filter(job => job.status === 'in_progress'),
-    completed: filteredJobs.filter(job => job.status === 'completed')
+    // Today's completed jobs only; history lives in Reports. Without this the
+    // column grows by every job a company has ever finished.
+    completed: filteredJobs.filter(job => {
+      if (job.status !== 'completed') return false;
+      const d = asDate(job.completedAt || job.updatedAt);
+      const start = new Date(); start.setHours(0, 0, 0, 0);
+      return !d || d >= start;
+    })
   };
 
   // Priority colors
@@ -273,8 +281,13 @@ const JobBoard = ({ onCreateJob, selectedTechnicianId }) => {
             )}
           </div>
 
-          <div className="mt-3 pt-3 border-t border-gray-100">
+          <div className="mt-3 pt-3 border-t border-gray-100 flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-gray-500 uppercase">{job.jobType}</span>
+            {job.finalPrice != null ? (
+              <span className="text-xs font-bold text-green-700 bg-green-50 px-2 py-0.5 rounded-full" title="Final amount">{fmtMoney(job.finalPrice)}</span>
+            ) : job.estimatePrice != null ? (
+              <span className="text-xs font-semibold text-gray-600 bg-gray-100 px-2 py-0.5 rounded-full" title="Estimate">Est. {fmtMoney(job.estimatePrice)}</span>
+            ) : null}
           </div>
         </div>
       </div>
@@ -375,7 +388,7 @@ const JobBoard = ({ onCreateJob, selectedTechnicianId }) => {
               />
               <DroppableColumn
                 id="completed"
-                title="Completed"
+                title="Completed Today"
                 jobs={jobsByStatus.completed}
                 count={jobsByStatus.completed.length}
               />

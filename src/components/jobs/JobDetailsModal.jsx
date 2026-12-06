@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { parseMoney, fmtMoney, PAYMENT_METHODS } from '../../utils/money';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCompanyId } from '../../hooks/useCompanyId';
 import { doc, updateDoc, deleteDoc, collection, getDocs, arrayUnion } from 'firebase/firestore';
@@ -24,7 +25,11 @@ const JobDetailsModal = ({ isOpen, onClose, job }) => {
     scheduledDate: '',
     scheduledTime: '',
     notes: '',
-    status: ''
+    status: '',
+    estimatePrice: '',
+    finalPrice: '',
+    paymentStatus: '',
+    paymentMethod: ''
   });
 
   useEffect(() => {
@@ -33,7 +38,8 @@ const JobDetailsModal = ({ isOpen, onClose, job }) => {
       let schedTime = '';
       if (job.scheduledDateTime) {
         const dateTime = new Date(job.scheduledDateTime);
-        schedDate = dateTime.toISOString().split('T')[0];
+        // Local date: toISOString() is UTC and shifts evening jobs to the next day.
+        schedDate = `${dateTime.getFullYear()}-${String(dateTime.getMonth() + 1).padStart(2, '0')}-${String(dateTime.getDate()).padStart(2, '0')}`;
         schedTime = dateTime.toTimeString().slice(0, 5);
       }
 
@@ -48,7 +54,11 @@ const JobDetailsModal = ({ isOpen, onClose, job }) => {
         scheduledDate: schedDate,
         scheduledTime: schedTime,
         notes: job.notes || '',
-        status: job.status || ''
+        status: job.status || '',
+        estimatePrice: job.estimatePrice ?? '',
+        finalPrice: job.finalPrice ?? '',
+        paymentStatus: job.paymentStatus || '',
+        paymentMethod: job.paymentMethod || ''
       });
     }
   }, [job]);
@@ -225,6 +235,19 @@ const JobDetailsModal = ({ isOpen, onClose, job }) => {
         });
       }
 
+      // Price changes
+      const est = parseMoney(formData.estimatePrice);
+      const fin = parseMoney(formData.finalPrice);
+      if ((job.estimatePrice ?? null) !== est) {
+        activities.push({ type: 'updated', field: 'estimate', oldValue: fmtMoney(job.estimatePrice ?? null), newValue: fmtMoney(est), userName, timestamp: new Date() });
+      }
+      if ((job.finalPrice ?? null) !== fin) {
+        activities.push({ type: 'updated', field: 'final price', oldValue: fmtMoney(job.finalPrice ?? null), newValue: fmtMoney(fin), userName, timestamp: new Date() });
+      }
+      if ((job.paymentStatus || '') !== formData.paymentStatus) {
+        activities.push({ type: 'updated', field: 'payment', oldValue: job.paymentStatus || '(none)', newValue: formData.paymentStatus || '(none)', userName, timestamp: new Date() });
+      }
+
       // If no specific changes, just log a general update
       if (activities.length === 0) {
         activities.push({
@@ -246,6 +269,10 @@ const JobDetailsModal = ({ isOpen, onClose, job }) => {
         scheduledDateTime: scheduledDateTime,
         notes: formData.notes,
         status: formData.status,
+        estimatePrice: est,
+        finalPrice: fin,
+        paymentStatus: formData.paymentStatus || null,
+        paymentMethod: formData.paymentStatus === 'paid' ? (formData.paymentMethod || null) : null,
         updatedAt: new Date(),
         activityLog: arrayUnion(...activities)
       });
@@ -333,6 +360,26 @@ const JobDetailsModal = ({ isOpen, onClose, job }) => {
                 <p className="text-gray-700">
                   <span className="font-medium">Technician:</span> {job.assignedToName || 'Unassigned'}
                 </p>
+              </div>
+
+              <div>
+                <h3 className="text-lg font-semibold text-gray-900 mb-4">Price</h3>
+                <div className="space-y-2 text-gray-700">
+                  <p><span className="font-medium">Estimate:</span> {fmtMoney(job.estimatePrice ?? null, { cents: true })}</p>
+                  <p><span className="font-medium">Final amount:</span> {job.finalPrice != null ? <strong className="text-gray-900">{fmtMoney(job.finalPrice, { cents: true })}</strong> : (job.status === 'completed' ? <span className="text-amber-700">Not entered yet</span> : '—')}</p>
+                  {job.finalPrice != null && job.estimatePrice != null && job.finalPrice !== job.estimatePrice && (
+                    <p className="text-sm text-gray-500">{job.finalPrice > job.estimatePrice ? 'Over' : 'Under'} the estimate by {fmtMoney(Math.abs(job.finalPrice - job.estimatePrice), { cents: true })}</p>
+                  )}
+                  {job.paymentStatus && (
+                    <p>
+                      <span className="font-medium">Payment:</span>{' '}
+                      <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold ${job.paymentStatus === 'paid' ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'}`}>
+                        {job.paymentStatus === 'paid' ? 'Paid' : 'Not paid yet'}
+                      </span>
+                      {job.paymentStatus === 'paid' && job.paymentMethod && <span className="text-gray-500"> · {(PAYMENT_METHODS.find(([k]) => k === job.paymentMethod) || [, job.paymentMethod])[1]}</span>}
+                    </p>
+                  )}
+                </div>
               </div>
 
               {job.notes && (
@@ -487,6 +534,39 @@ const JobDetailsModal = ({ isOpen, onClose, job }) => {
                     <option key={tech.id} value={tech.id}>{tech.name}</option>
                   ))}
                 </select>
+              </div>
+
+              <div>
+                <h3 className="text-lg font-semibold text-gray-900 mb-4">Price</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {[['estimatePrice', 'Estimate'], ['finalPrice', 'Final amount']].map(([name, label]) => (
+                    <div key={name}>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">{label}</label>
+                      <div className="relative">
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
+                        <input type="text" inputMode="decimal" name={name} value={formData[name]} onChange={handleInputChange} placeholder="0.00"
+                          className="w-full pl-7 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-600" />
+                      </div>
+                    </div>
+                  ))}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Payment</label>
+                    <select name="paymentStatus" value={formData.paymentStatus} onChange={handleInputChange} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-600">
+                      <option value="">—</option>
+                      <option value="paid">Paid</option>
+                      <option value="unpaid">Not paid yet</option>
+                    </select>
+                  </div>
+                  {formData.paymentStatus === 'paid' && (
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">Paid by</label>
+                      <select name="paymentMethod" value={formData.paymentMethod} onChange={handleInputChange} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-600">
+                        <option value="">—</option>
+                        {PAYMENT_METHODS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                      </select>
+                    </div>
+                  )}
+                </div>
               </div>
 
               <div>

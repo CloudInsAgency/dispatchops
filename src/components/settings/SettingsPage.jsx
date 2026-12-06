@@ -37,6 +37,7 @@ const SettingsPage = () => {
   // Service area
   const [serviceRadius, setServiceRadius] = useState('');
   const [serviceZips, setServiceZips] = useState('');
+  const [techsSeePrices, setTechsSeePrices] = useState(true);
 
   useEffect(() => {
     if (userProfile) {
@@ -52,6 +53,7 @@ const SettingsPage = () => {
       if (c.businessHours) setBusinessHours({ ...defaultHours, ...c.businessHours });
       setServiceRadius(c.serviceRadius || '');
       setServiceZips(c.serviceZips || '');
+      setTechsSeePrices(c.techsSeePrices !== false);
     }
   }, [userProfile]);
 
@@ -77,6 +79,7 @@ const SettingsPage = () => {
           businessHours,
           serviceRadius,
           serviceZips,
+          techsSeePrices,
           updatedAt: new Date()
         });
       }
@@ -227,6 +230,13 @@ const SettingsPage = () => {
                 <input type="text" value={companyZip} onChange={(e) => setCompanyZip(e.target.value)} className={inputClass} placeholder="07052" maxLength={10} />
               </div>
             </div>
+            <label className="mt-6 flex items-start gap-3 rounded-lg border border-gray-200 p-4 cursor-pointer">
+              <input type="checkbox" checked={techsSeePrices} onChange={(e) => setTechsSeePrices(e.target.checked)} className="mt-1 h-4 w-4" />
+              <span>
+                <span className="block font-medium text-gray-900">Technicians can see and enter job prices</span>
+                <span className="block text-sm text-gray-600">When on, technicians see the estimate and enter the final amount when they complete a job. When off, they don't see prices in their app, and the office enters final amounts from the dispatch board.</span>
+              </span>
+            </label>
           </div>
         </div>
       )}
