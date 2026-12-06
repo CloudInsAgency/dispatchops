@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { FiMapPin, FiAlertTriangle, FiCrosshair } from 'react-icons/fi';
-import TechMap, { MapLegend } from './TechMap';
+import TechMap, { MapLegend, TechChips } from './TechMap';
 import { useLocationPoints } from '../../hooks/useLocationPoints';
 import { metresBetween } from '../../utils/geo';
 
@@ -18,6 +18,7 @@ import { metresBetween } from '../../utils/geo';
  */
 const LiveMapPage = () => {
   const { points, byTech, loading, error } = useLocationPoints();
+  const [selectedTech, setSelectedTech] = useState(null);
 
   if (loading) {
     return <div className="flex h-64 items-center justify-center text-gray-600">Loading map…</div>;
@@ -61,7 +62,12 @@ const LiveMapPage = () => {
         </div>
       )}
 
-      <TechMap points={points} byTech={byTech} height={520} className="border border-gray-200" />
+      {byTech.size > 0 && (
+        <div className="mb-3">
+          <TechChips byTech={byTech} selectedTech={selectedTech} onSelectTech={setSelectedTech} />
+        </div>
+      )}
+      <TechMap points={points} byTech={byTech} height={520} className="border border-gray-200" selectedTech={selectedTech} onSelectTech={setSelectedTech} />
 
       {byTech.size > 0 && (
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

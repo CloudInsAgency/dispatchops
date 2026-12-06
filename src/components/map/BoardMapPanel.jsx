@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FiMap, FiChevronDown, FiChevronUp, FiMaximize2, FiCrosshair } from 'react-icons/fi';
-import TechMap, { MapLegend } from './TechMap';
+import TechMap, { MapLegend, TechChips } from './TechMap';
 import { useLocationPoints } from '../../hooks/useLocationPoints';
 
 /**
@@ -18,6 +18,7 @@ import { useLocationPoints } from '../../hooks/useLocationPoints';
 const BoardMapPanel = () => {
   const { points, byTech, loading, error } = useLocationPoints();
   const [open, setOpen] = useState(true);
+  const [selectedTech, setSelectedTech] = useState(null);
 
   if (loading || error) return null;
   if (points.length === 0 && !open) return null;
@@ -34,7 +35,7 @@ const BoardMapPanel = () => {
           <FiMap className="h-5 w-5 flex-shrink-0 text-primary-600" />
           <span className="truncate font-semibold text-gray-900">Where the crew has been today</span>
           <span className="flex-shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">
-            {points.length} point{points.length === 1 ? '' : 's'}
+            {byTech.size} tech{byTech.size === 1 ? '' : 's'} · {points.length} update{points.length === 1 ? '' : 's'}
           </span>
           {open ? <FiChevronUp className="h-4 w-4 text-gray-400" /> : <FiChevronDown className="h-4 w-4 text-gray-400" />}
         </button>
@@ -66,19 +67,9 @@ const BoardMapPanel = () => {
             </div>
           ) : (
             <>
-              <TechMap points={points} byTech={byTech} height={300} />
-              <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1.5 text-xs text-gray-600">
-                {[...byTech.entries()].map(([tech, trail]) => {
-                  const last = trail[trail.length - 1];
-                  return (
-                    <span key={tech}>
-                      <strong className="font-semibold text-gray-900">{tech}</strong>
-                      {' — '}
-                      {last.label || last.status} at{' '}
-                      {last.at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
-                    </span>
-                  );
-                })}
+              <TechMap points={points} byTech={byTech} height={300} selectedTech={selectedTech} onSelectTech={setSelectedTech} />
+              <div className="mt-3">
+                <TechChips byTech={byTech} selectedTech={selectedTech} onSelectTech={setSelectedTech} />
               </div>
             </>
           )}
