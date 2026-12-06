@@ -120,6 +120,7 @@ const LandingPage = () => {
               <a href="#product" className="text-[15px] text-blue-100 hover:text-white transition">Product</a>
               <a href="#pricing" className="text-[15px] text-blue-100 hover:text-white transition">Pricing</a>
               <a href="#faq" className="text-[15px] text-blue-100 hover:text-white transition">FAQ</a>
+              <a href="/blog" className="text-[15px] text-blue-100 hover:text-white transition">Blog</a>
               <Link to="/login" className="text-[15px] text-blue-100 hover:text-white transition">Login</Link>
               <Link
                 to="/signup"
@@ -491,14 +492,14 @@ const LandingPage = () => {
             {[
               { h: 'Product', links: [['#features', 'Features'], ['#product', 'Product tour'], ['#pricing', 'Pricing'], ['#faq', 'FAQ'], ['/signup', 'Sign Up']] },
               { h: 'Support', links: [['/help', 'Help Center'], ['/contact', 'Contact Us'], ['/status', 'System Status']] },
-              { h: 'Company', links: [['/about', 'About'], ['/privacy', 'Privacy Policy'], ['/terms', 'Terms of Service']] },
+              { h: 'Company', links: [['/about', 'About'], ['/blog', 'Blog'], ['/privacy', 'Privacy Policy'], ['/terms', 'Terms of Service']] },
             ].map((col) => (
               <div key={col.h}>
                 <h4 className="font-semibold mb-4 text-sm tracking-wide uppercase text-brand-amber">{col.h}</h4>
                 <ul className="space-y-2.5 text-[15px] text-blue-200/80">
                   {col.links.map(([href, label]) => (
                     <li key={label}>
-                      {href.startsWith('#')
+                      {href.startsWith('#') || href === '/blog'
                         ? <a href={href} className="hover:text-white transition">{label}</a>
                         : <Link to={href} className="hover:text-white transition">{label}</Link>}
                     </li>
