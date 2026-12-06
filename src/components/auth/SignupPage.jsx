@@ -68,7 +68,7 @@ const SignupPage = () => {
           const days = await checkPromo(promoCode.trim());
           if (!days) {
             setPromoDays(null);
-            setError("That promo code isn't valid. Check the spelling, or clear the box to continue with the standard 14-day trial.");
+            setError("That promo code isn't valid or has already been used. Check the spelling, or clear the box to continue with the standard 14-day trial.");
             return;
           }
           setPromoDays(days);
