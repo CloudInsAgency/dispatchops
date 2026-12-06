@@ -44,8 +44,11 @@ service cloud.firestore {
     // endpoint, Admin SDK) may change. Clients editing these would hand
     // themselves a paid plan or a longer trial.
     function lockedUserFields() {
-      return ['role', 'companyId', 'subscription', 'stripeCustomerId',
-              'stripeSubscriptionId', 'promoCode', 'promoRedeemedAt'];
+      return ['role', 'companyId', 'subscription', 'stripeCustomerId', 'stripeSubscriptionId', 'promoCode', 'promoRedeemedAt'];
+    }
+
+    function lockedCompanyFields() {
+      return ['subscriptionStatus', 'subscriptionPlan', 'trialEndsAt', 'stripeCustomerId', 'subscriptionId', 'promoCode', 'ownerId'];
     }
 
     // A brand-new owner may only start on a normal trial.
@@ -58,8 +61,7 @@ service cloud.firestore {
     }
 
     function noBillingFields(data) {
-      return !data.keys().hasAny(['subscription', 'stripeCustomerId',
-              'stripeSubscriptionId', 'promoCode', 'promoRedeemedAt']);
+      return !data.keys().hasAny(['subscription', 'stripeCustomerId', 'stripeSubscriptionId', 'promoCode', 'promoRedeemedAt']);
     }
 
     match /users/{userId} {
@@ -106,9 +108,7 @@ service cloud.firestore {
 
       // Only company owner can update, and never the billing fields
       allow update: if isCompanyOwner(companyId)
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
-             'subscriptionStatus', 'subscriptionPlan', 'trialEndsAt', 'stripeCustomerId',
-             'subscriptionId', 'promoCode', 'ownerId']);
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(lockedCompanyFields());
 
       // Only allow creation during signup (company id = owner uid), on a standard trial
       allow create: if isSignedIn() && request.auth.uid == companyId

@@ -379,7 +379,7 @@ const SignupPage = () => {
                     onClick={handleNextStep}
                     className="flex-1 bg-primary-600 text-white py-3 px-6 rounded-lg font-semibold hover:bg-primary-700 transition"
                   >
-                    Continue to Payment
+                    Continue
                   </button>
                 </div>
               </div>
