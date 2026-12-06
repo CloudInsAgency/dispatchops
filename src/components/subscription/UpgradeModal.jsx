@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { FiX, FiCheckCircle, FiTrendingUp } from 'react-icons/fi';
 import { stripePromise, PLANS, getRecommendedUpgrade } from '../../config/stripe';
 import toast from 'react-hot-toast';
+import { auth } from '../../config/firebase';
 
-const UpgradeModal = ({ isOpen, onClose, currentPlan, targetPlan, userId, companyId, customerEmail, reason }) => {
+const UpgradeModal = ({ isOpen, onClose, currentPlan, targetPlan, reason }) => {
   const [loading, setLoading] = useState(false);
   const recommendedPlan = targetPlan || getRecommendedUpgrade(currentPlan);
   const upgradePlan = PLANS[recommendedPlan];
@@ -28,9 +29,8 @@ const UpgradeModal = ({ isOpen, onClose, currentPlan, targetPlan, userId, compan
         body: JSON.stringify({
           priceId: upgradePlan.priceId,
           planId: upgradePlan.id,
-          userId: userId || '',
-          companyId: companyId || '',
-          customerEmail: customerEmail || '',
+          // The server works out the account from this verified token.
+          idToken: await auth.currentUser?.getIdToken(),
         }),
       });
 

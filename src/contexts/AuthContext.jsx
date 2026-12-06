@@ -90,7 +90,8 @@ export const AuthProvider = ({ children }) => {
             stripeCustomerId: '',
             stripeSubscriptionId: ''
           };
-          await setDoc(userRef, { subscription: defaultSub }, { merge: true });
+          // Legacy accounts from before subscriptions existed. Kept in memory
+          // only: billing fields are server-written (see firestore.rules).
           userData.subscription = defaultSub;
         }
 

@@ -47,7 +47,7 @@ const BillingPage = () => {
       const response = await fetch(apiUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ customerId: stripeCustomerId }),
+        body: JSON.stringify({ idToken: await currentUser.getIdToken() }),
       });
       const data = await response.json();
       if (data.error) { toast.error(data.error); }

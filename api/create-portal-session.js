@@ -6,6 +6,7 @@
  * for every customer who tried to pay.
  */
 import Stripe from 'stripe';
+import { verifyOwner } from './_verify.js';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || process.env.VITE_STRIPE_SECRET_KEY);
 
@@ -28,7 +29,16 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
   try {
-    const { customerId } = req.body || {};
+    // The customer ID comes from the signed-in owner's own account, never from
+    // the request body: otherwise anyone holding a customer ID could open that
+    // customer's billing portal.
+    let owner;
+    try {
+      owner = await verifyOwner((req.body || {}).idToken);
+    } catch (authErr) {
+      return res.status(401).json({ error: authErr.message || 'Please sign in again.' });
+    }
+    const customerId = owner.user.stripeCustomerId || owner.user.subscription?.stripeCustomerId;
     if (!customerId) {
       return res.status(400).json({ error: 'No Stripe customer on this account yet.' });
     }

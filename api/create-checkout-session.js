@@ -6,6 +6,7 @@
  * for every customer who tried to pay.
  */
 import Stripe from 'stripe';
+import { verifyOwner } from './_verify.js';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || process.env.VITE_STRIPE_SECRET_KEY);
 
@@ -18,7 +19,30 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
   try {
-    const { priceId, planId, userId, companyId, customerEmail } = req.body;
+    const { planId, idToken } = req.body || {};
+
+    // The price is looked up from the plan on the server. Taking priceId from
+    // the browser would let someone pay the Starter price with planId set to
+    // a bigger plan.
+    const PRICE_FOR_PLAN = {
+      starter: process.env.VITE_STRIPE_STARTER_PRICE_ID,
+      growth: process.env.VITE_STRIPE_GROWTH_PRICE_ID,
+      professional: process.env.VITE_STRIPE_PROFESSIONAL_PRICE_ID,
+    };
+    const priceId = PRICE_FOR_PLAN[planId];
+    if (!priceId) return res.status(400).json({ error: 'Unknown plan.' });
+
+    // Who is subscribing comes from the verified sign-in, not the request
+    // body, so the webhook always updates the account that actually paid.
+    let owner;
+    try {
+      owner = await verifyOwner(idToken);
+    } catch (authErr) {
+      return res.status(401).json({ error: authErr.message || 'Please sign in again.' });
+    }
+    const userId = owner.uid;
+    const companyId = owner.user.companyId || owner.uid;
+    const customerEmail = owner.email || owner.user.email;
 
     let customerId;
     if (customerEmail) {

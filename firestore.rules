@@ -40,6 +40,28 @@ service cloud.firestore {
     // ============================================
     // USERS COLLECTION
     // ============================================
+    // Billing and identity fields only the server (Stripe webhook, promo
+    // endpoint, Admin SDK) may change. Clients editing these would hand
+    // themselves a paid plan or a longer trial.
+    function lockedUserFields() {
+      return ['role', 'companyId', 'subscription', 'stripeCustomerId',
+              'stripeSubscriptionId', 'promoCode', 'promoRedeemedAt'];
+    }
+
+    // A brand-new owner may only start on a normal trial.
+    function isNewTrial(sub) {
+      return sub.status == 'trialing'
+        && sub.plan == 'starter'
+        && sub.trialEndsAt <= request.time + duration.value(15, 'd')
+        && sub.get('stripeSubscriptionId', '') == ''
+        && sub.get('stripeCustomerId', '') == '';
+    }
+
+    function noBillingFields(data) {
+      return !data.keys().hasAny(['subscription', 'stripeCustomerId',
+              'stripeSubscriptionId', 'promoCode', 'promoRedeemedAt']);
+    }
+
     match /users/{userId} {
       // Users can read their own profile
       // Owners can read any user in their company (to look up techs)
@@ -48,13 +70,31 @@ service cloud.firestore {
         (isOwner() && resource.data.companyId == getUserData().companyId)
       );
 
-      // Users can update their own profile (but not change role or companyId)
+      // Users can update their own profile, but never role, company or billing
       allow update: if isSignedIn() && request.auth.uid == userId
-        && request.resource.data.role == resource.data.role
-        && request.resource.data.companyId == resource.data.companyId;
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(lockedUserFields());
 
-      // Only allow creation during signup (auth uid must match doc id)
-      allow create: if isSignedIn() && (request.auth.uid == userId || (isOwner() && request.resource.data.role == "tech"));
+      allow create: if isSignedIn() && (
+        // An owner signing up: their own company, on a standard trial
+        (request.auth.uid == userId
+          && request.resource.data.role == 'owner'
+          && request.resource.data.companyId == userId
+          && isNewTrial(request.resource.data.subscription)
+          && !request.resource.data.keys().hasAny(['stripeCustomerId', 'stripeSubscriptionId', 'promoCode', 'promoRedeemedAt']))
+        ||
+        // A technician accepting an invite: only into the inviting company
+        (request.auth.uid == userId
+          && request.resource.data.role == 'tech'
+          && noBillingFields(request.resource.data)
+          && exists(/databases/$(database)/documents/techInvites/$(request.auth.token.email))
+          && get(/databases/$(database)/documents/techInvites/$(request.auth.token.email)).data.companyId == request.resource.data.companyId)
+        ||
+        // An owner adding a technician to their own company
+        (isOwner()
+          && request.resource.data.role == 'tech'
+          && request.resource.data.companyId == getUserData().companyId
+          && noBillingFields(request.resource.data))
+      );
     }
 
     // ============================================
@@ -64,11 +104,20 @@ service cloud.firestore {
       // Only company members can read
       allow read: if isSignedIn() && belongsToCompany(companyId);
 
-      // Only company owner can update
-      allow update: if isCompanyOwner(companyId);
+      // Only company owner can update, and never the billing fields
+      allow update: if isCompanyOwner(companyId)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+             'subscriptionStatus', 'subscriptionPlan', 'trialEndsAt', 'stripeCustomerId',
+             'subscriptionId', 'promoCode', 'ownerId']);
 
-      // Only allow creation during signup (company id = owner uid)
-      allow create: if isSignedIn() && request.auth.uid == companyId;
+      // Only allow creation during signup (company id = owner uid), on a standard trial
+      allow create: if isSignedIn() && request.auth.uid == companyId
+        && request.resource.data.ownerId == companyId
+        && request.resource.data.subscriptionStatus == 'trialing'
+        && request.resource.data.trialEndsAt <= request.time + duration.value(15, 'd')
+        && request.resource.data.get('stripeCustomerId', null) == null
+        && request.resource.data.get('subscriptionId', null) == null
+        && !request.resource.data.keys().hasAny(['promoCode', 'subscriptionPlan']);
 
       // ---- TECHNICIANS SUBCOLLECTION ----
       match /technicians/{techId} {
@@ -105,11 +154,13 @@ service cloud.firestore {
       // Allow read for the invited tech (matching by email)
       allow read: if isSignedIn() && request.auth.token.email == email;
 
-      // Only owners can create invites
-      allow create, update: if isSignedIn() && isOwner();
+      // Only owners can create invites, and only into their own company
+      allow create, update: if isSignedIn() && isOwner()
+        && request.resource.data.companyId == getUserData().companyId;
 
-      // Only owners can delete invites
-      allow delete: if isSignedIn() && isOwner();
+      // Only the inviting company's owner can delete an invite
+      allow delete: if isSignedIn() && isOwner()
+        && resource.data.companyId == getUserData().companyId;
     }
 
     // ============================================
