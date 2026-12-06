@@ -66,6 +66,7 @@ export default async function handler(req, res) {
       // "active" without a Stripe subscription is an old account from before
       // billing was connected, not a paying customer.
       if (status === 'active' && !sub.stripeSubscriptionId && !c.subscriptionId) status = 'active_unpaid';
+      if (c.isDemo) status = 'demo';
       const jobsRef = db.collection('companies').doc(d.id).collection('jobs');
       const [jobCount, lastJobSnap] = await Promise.all([
         count(jobsRef),
@@ -92,6 +93,7 @@ export default async function handler(req, res) {
         lastJobAt: lastJobSnap && !lastJobSnap.empty ? iso(lastJobSnap.docs[0].data().createdAt) : null,
         hasStripe: !!(o.stripeCustomerId || c.stripeCustomerId),
         isTest: /\btest\b/i.test(name) || /@(example|test)\.com$/i.test(ownerEmail),
+        isDemo: !!c.isDemo,
       };
     }));
 

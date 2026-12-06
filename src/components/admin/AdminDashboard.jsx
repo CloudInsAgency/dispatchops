@@ -16,6 +16,7 @@ const STATUS = {
   active: { label: 'Paying', cls: 'bg-green-100 text-green-800' },
   trialing: { label: 'On trial', cls: 'bg-blue-100 text-blue-800' },
   trial_expired: { label: 'Trial expired', cls: 'bg-gray-200 text-gray-700' },
+  demo: { label: 'Demo account', cls: 'bg-indigo-100 text-indigo-800' },
   active_unpaid: { label: 'Free access (no payment)', cls: 'bg-purple-100 text-purple-800' },
   past_due: { label: 'Payment failed', cls: 'bg-red-100 text-red-800' },
   unpaid: { label: 'Unpaid', cls: 'bg-red-100 text-red-800' },
@@ -128,7 +129,7 @@ const AdminDashboard = () => {
   }, [data, hideTests, statusFilter, q]);
 
   const stats = useMemo(() => {
-    const all = (data?.companies || []).filter((r) => !(hideTests && r.isTest));
+    const all = (data?.companies || []).filter((r) => !r.isDemo && !(hideTests && r.isTest));
     const by = (s) => all.filter((r) => r.status === s).length;
     const week = all.filter((r) => r.signedUpAt && Date.now() - new Date(r.signedUpAt).getTime() < 7 * 864e5).length;
     const mrr = all.filter((r) => r.status === 'active').reduce((sum, r) => sum + (r.monthlyPrice || 0), 0);
