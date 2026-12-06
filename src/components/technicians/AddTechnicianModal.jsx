@@ -3,8 +3,8 @@ import { useCompanyId } from '../../hooks/useCompanyId';
 import { collection, addDoc, setDoc, doc, serverTimestamp, updateDoc, increment } from 'firebase/firestore';
 import { db } from '../../config/firebase';
 import { createTechAuthAccount } from '../../config/secondaryAuth';
-import { sendPasswordResetEmail } from 'firebase/auth';
-import { auth } from '../../config/firebase';
+import { sendTechInviteEmail } from '../../utils/techInvite';
+import InviteShare from './InviteShare';
 import { FiX, FiCopy, FiCheckCircle, FiUser, FiMail, FiLock } from 'react-icons/fi';
 
 const generatePassword = () => {
@@ -97,7 +97,7 @@ const AddTechnicianModal = ({ isOpen, onClose }) => {
       setStep('credentials');
 
       // Send password reset email so tech can set their own password
-      try { await sendPasswordResetEmail(auth, formData.email); } catch (e) { console.log('Reset email skipped:', e); }
+      try { await sendTechInviteEmail(formData.email); } catch (e) { console.log('Reset email skipped:', e); }
 
     } catch (err) {
       console.error('Error adding technician:', err);
@@ -201,6 +201,9 @@ const AddTechnicianModal = ({ isOpen, onClose }) => {
               <p className="text-sm text-green-700 mt-1">Share these login credentials with your technician.</p>
             </div>
 
+            <div className="mb-6">
+              <InviteShare name={credentials.name} email={credentials.email} password={credentials.password} />
+            </div>
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-500 mb-1">

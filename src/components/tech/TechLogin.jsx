@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../../contexts/AuthContext';
 import { signInWithEmailAndPassword, sendPasswordResetEmail } from 'firebase/auth';
 import { auth } from '../../config/firebase';
 import { FiTruck } from 'react-icons/fi';
@@ -7,7 +8,14 @@ import toast from 'react-hot-toast';
 
 const TechLogin = () => {
   const navigate = useNavigate();
-  const [email, setEmail] = useState('');
+  const [params] = useSearchParams();
+  const { userProfile } = useAuth();
+  const [email, setEmail] = useState(params.get('email') || '');
+
+  // Already signed in on this phone (e.g. opened from the home-screen icon).
+  useEffect(() => {
+    if (userProfile?.role === 'tech') navigate('/tech/dashboard', { replace: true });
+  }, [userProfile, navigate]);
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [resetSent, setResetSent] = useState(false);

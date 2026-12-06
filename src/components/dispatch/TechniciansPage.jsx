@@ -8,8 +8,8 @@ import toast from 'react-hot-toast';
 import { usePlanLimits } from '../../hooks/usePlanLimits';
 import UpgradeModal from '../subscription/UpgradeModal';
 import { createTechAuthAccount } from '../../config/secondaryAuth';
-import { sendPasswordResetEmail } from 'firebase/auth';
-import { auth } from '../../config/firebase';
+import { sendTechInviteEmail } from '../../utils/techInvite';
+import InviteShare from '../technicians/InviteShare';
 
 const TechniciansPage = () => {
   const { userProfile, currentUser } = useAuth();
@@ -123,7 +123,7 @@ const TechniciansPage = () => {
         setCreatedTechInfo({ name: formData.name, email: formData.email, password: formData.password, loginUrl: window.location.origin + '/tech' });
 
         // Send password reset email so tech can set their own password
-        try { await sendPasswordResetEmail(auth, formData.email); } catch (e) { console.log('Reset email skipped:', e); }
+        try { await sendTechInviteEmail(formData.email); } catch (e) { console.log('Reset email skipped:', e); }
       }
 
       setShowModal(false);
@@ -211,6 +211,9 @@ const TechniciansPage = () => {
               <p className="text-sm text-green-700 mt-1">Share these credentials with the technician so they can log in.</p>
             </div>
             <button onClick={() => setCreatedTechInfo(null)} className="text-green-400 hover:text-green-600"><FiX className="h-5 w-5" /></button>
+          </div>
+          <div className="mt-4">
+            <InviteShare name={createdTechInfo.name} email={createdTechInfo.email} password={createdTechInfo.password} />
           </div>
           <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="bg-white rounded-lg border border-green-200 p-3">

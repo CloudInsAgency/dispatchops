@@ -10,6 +10,8 @@ import OnboardingFlow from './components/onboarding/OnboardingFlow';
 import Dashboard from './components/dashboard/Dashboard';
 import TechLogin from './components/tech/TechLogin';
 import TechDashboard from './components/tech/TechDashboard';
+import TechWelcome from './components/tech/TechWelcome';
+import AppLaunch from './components/tech/AppLaunch';
 import TechniciansPage from './components/dispatch/TechniciansPage';
 import AppShell from './components/layout/AppShell';
 import SettingsPage from './components/settings/SettingsPage';
@@ -47,6 +49,8 @@ function App() {
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/tech" element={<TechLogin />} />
+        <Route path="/tech/welcome" element={<TechWelcome />} />
+        <Route path="/app" element={<AppLaunch />} />
         <Route path="/tech/dashboard" element={<ProtectedRoute requireRole="tech"><TechDashboard /></ProtectedRoute>} />
         <Route path="/dashboard" element={<AdminLayout><Dashboard /></AdminLayout>} />
         <Route path="/technicians" element={<AdminLayout><TechniciansPage /></AdminLayout>} />
