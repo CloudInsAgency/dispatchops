@@ -12,6 +12,7 @@ import TechLogin from './components/tech/TechLogin';
 import TechDashboard from './components/tech/TechDashboard';
 import TechWelcome from './components/tech/TechWelcome';
 import AppLaunch from './components/tech/AppLaunch';
+import AdminDashboard from './components/admin/AdminDashboard';
 import TechniciansPage from './components/dispatch/TechniciansPage';
 import AppShell from './components/layout/AppShell';
 import SettingsPage from './components/settings/SettingsPage';
@@ -51,6 +52,7 @@ function App() {
         <Route path="/tech" element={<TechLogin />} />
         <Route path="/tech/welcome" element={<TechWelcome />} />
         <Route path="/app" element={<AppLaunch />} />
+        <Route path="/admin" element={<AdminDashboard />} />
         <Route path="/tech/dashboard" element={<ProtectedRoute requireRole="tech"><TechDashboard /></ProtectedRoute>} />
         <Route path="/dashboard" element={<AdminLayout><Dashboard /></AdminLayout>} />
         <Route path="/technicians" element={<AdminLayout><TechniciansPage /></AdminLayout>} />

@@ -16,6 +16,7 @@ Disallow: /subscription
 Disallow: /onboarding
 Disallow: /tech
 Disallow: /debug
+Disallow: /admin
 
 # AI answer engines are a real discovery channel for B2B software — buyers
 # ask them "best dispatch software for a small HVAC company". Explicitly
