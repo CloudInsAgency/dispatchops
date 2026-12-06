@@ -55,12 +55,31 @@ const SignupPage = () => {
     
     // Validation for each step
     if (step === 1) {
-      if (!formData.companyName || !formData.fullName || !formData.email || !formData.password) {
+      if (!formData.companyName || !formData.fullName || !formData.email || !formData.password || !formData.phone) {
         setError('Please fill in all fields');
         return;
       }
       if (formData.password.length < 6) {
         setError('Password must be at least 6 characters');
+        return;
+      }
+      // One free trial per phone number (see api/trial-phone.js).
+      let phoneAvailable = true;
+      try {
+        const res = await fetch('/api/trial-phone', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phone: formData.phone }),
+        });
+        const data = await res.json();
+        if (!res.ok) { setError(data.error || 'Please enter a valid phone number.'); return; }
+        phoneAvailable = data.available;
+      } catch {
+        setError('Could not check your phone number. Please try again.');
+        return;
+      }
+      if (!phoneAvailable && !promoCode.trim()) {
+        setError('This phone number has already been used for a free trial. Sign in to your existing account, or contact us if you think this is a mistake.');
         return;
       }
       if (promoCode.trim()) {
@@ -106,6 +125,18 @@ const SignupPage = () => {
       
       // Create user with Firebase Auth and Firestore
       const cred = await signup(formData.email, formData.password, formData.fullName, formData.companyName, formData.phone);
+
+      // Record this phone number's trial. A personal promo code applied
+      // below still gives its free month even if the number was used before.
+      try {
+        await fetch('/api/trial-phone', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phone: formData.phone, idToken: await cred.user.getIdToken() }),
+        });
+      } catch (phoneErr) {
+        console.error('Trial phone claim failed:', phoneErr);
+      }
 
       // Apply the promo after the account exists. If it fails, the account
       // still works on the standard trial; say so rather than block signup.
@@ -270,16 +301,19 @@ const SignupPage = () => {
 
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Phone Number (Optional)
+                      Mobile Phone Number
                     </label>
                     <input
                       type="tel"
+                      required
+                      autoComplete="tel"
                       name="phone"
                       value={formData.phone}
                       onChange={handleInputChange}
                       className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-600 focus:border-transparent"
                       placeholder="(555) 123-4567"
                     />
+                    <p className="mt-1.5 text-xs text-gray-500">One free trial per phone number.</p>
                   </div>
 
                   <div>
