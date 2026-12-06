@@ -251,7 +251,7 @@ const OnboardingFlow = () => {
                 <FiCheckCircle className="h-10 w-10 text-green-600" />
               </div>
               <p className="text-center text-green-600 font-semibold mb-6">
-                ✓ Great! {technicianData.name} has been added.
+                ✓ Your account is ready.
               </p>
             </div>
 
@@ -261,7 +261,7 @@ const OnboardingFlow = () => {
               </div>
               <div>
                 <h2 className="text-2xl font-bold text-gray-900">Create Your First Job</h2>
-                <p className="text-gray-600">{technicianData.name} will see this on their mobile app</p>
+                <p className="text-gray-600">It waits in Unassigned until you give it to a technician</p>
               </div>
             </div>
 
@@ -369,11 +369,11 @@ const OnboardingFlow = () => {
               <div className="space-y-3">
                 <div className="flex items-start">
                   <span className="text-2xl mr-3">📱</span>
-                  <p className="text-gray-700">{technicianData.name} will receive an invite to download the mobile app</p>
+                  <p className="text-gray-700">Add your technicians from the Technicians page. Each one gets an email to set their password and sign in on their phone</p>
                 </div>
                 <div className="flex items-start">
                   <span className="text-2xl mr-3">👀</span>
-                  <p className="text-gray-700">They'll see the job you just created and can update its status</p>
+                  <p className="text-gray-700">Drag the job you just created to a technician on the dispatch board</p>
                 </div>
                 <div className="flex items-start">
                   <span className="text-2xl mr-3">📊</span>

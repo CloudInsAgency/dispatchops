@@ -141,7 +141,7 @@ const LandingPage = () => {
             {[
               { problem: '"Where is my technician?"', solution: 'Real-time status on every tech, without picking up the phone.', icon: FiUsers },
               { problem: 'Thirty minutes assigning the day', solution: 'Drag-and-drop the whole board in under five.', icon: FiClock },
-              { problem: 'No idea who is actually performing', solution: 'Completion rates and utilisation in one click.', icon: FiBarChart2 }
+              { problem: 'No idea who is actually performing', solution: 'Completion rates and utilization in one click.', icon: FiBarChart2 }
             ].map((item, idx) => (
               <div
                 key={idx}
@@ -220,8 +220,8 @@ const LandingPage = () => {
               <h3 className="text-lg font-bold text-gray-900">3. See where the crew actually went</h3>
               <p className="mt-1.5 text-[15px] text-gray-600 leading-relaxed">
                 A position is recorded the moment a technician marks a job en route,
-                arrived or complete — so when a customer rings asking where their
-                engineer is, you answer from the screen instead of ringing the van.
+                arrived or complete — so when a customer calls asking where their
+                technician is, you answer from the screen instead of calling the truck.
                 It is not constant tracking: nothing is recorded between jobs, and
                 each technician opts in.
               </p>
@@ -271,7 +271,7 @@ const LandingPage = () => {
               { icon: FiUsers, title: 'Technician Management', desc: 'See where each technician was at every job status change, plus daily performance.' },
               { icon: FiSmartphone, title: 'Mobile App for Techs', desc: 'Technicians update job status with one tap. No more phone calls.' },
               { icon: FiClock, title: 'Time Tracking', desc: 'Automatic tracking of travel time, job duration and completion.' },
-              { icon: FiBarChart2, title: 'Daily Reports', desc: 'Completion rates, technician utilisation, average job times.' },
+              { icon: FiBarChart2, title: 'Daily Reports', desc: 'Completion rates, technician utilization, average job times.' },
               { icon: FiCheckCircle, title: 'Customer Database', desc: 'Store customer info and see full service history instantly.' }
             ].map((feature, idx) => (
               <div

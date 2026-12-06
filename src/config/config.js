@@ -22,6 +22,8 @@ export const PRICING_TIERS = [
       'Unlimited jobs',
       'Real-time dispatch board',
       'Technician mobile dashboard',
+      'Crew location map',
+      'Job photos & customer signatures',
       'Basic reporting',
       'Email support'
     ],
@@ -56,10 +58,7 @@ export const PRICING_TIERS = [
       'Up to 40 technicians',
       'Unlimited jobs',
       'Everything in Growth',
-      'API access',
-      'Phone support',
-      'Dedicated account manager',
-      'Custom integrations'
+      'First-in-line email support'
     ],
     popular: false
   }
